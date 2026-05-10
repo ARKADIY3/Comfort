@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Каталог стройматериалов{% endblock %}
+
+{% block content %}
+<h1 class="section-title">Категории товаров</h1>
+
+<div class="categories-grid">
+    {% for category in categories %}
+        <a href="{{ category.get_absolute_url }}" class="category-card">
+            <div class="category-image">
+                {% if category.image %}
+                    <img src="{{ category.image.url }}" alt="{{ category.name }}">
+                {% else %}
+                    <span class="category-icon">🏗️</span>
+                {% endif %}
+            </div>
+            <div class="category-name">{{ category.name }}</div>
+        </a>
+    {% empty %}
+        <p>Категорий пока нет.</p>
+    {% endfor %}
+</div>
+{% endblock %}

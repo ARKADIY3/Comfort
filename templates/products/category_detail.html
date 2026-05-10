@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ category.name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+    <a href="{% url 'products:index' %}">Главная</a>
+    {% if category.parent %}
+        » <a href="{{ category.parent.get_absolute_url }}">{{ category.parent.name }}</a>
+    {% endif %}
+    » {{ category.name }}
+</div>
+
+{% if category.description %}
+    <h1 class="section-title">{{ category.description }}</h1>
+{% endif %}
+
+<!-- Подкатегории -->
+{% if subcategories %}
+    <div class="subcategories-grid">
+        {% for sub in subcategories %}
+            <a href="{{ sub.get_absolute_url }}" class="subcategory-card">
+                <span class="subcategory-name">{{ sub.name }}</span>
+            </a>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<!-- Товары -->
+{% if products %}
+    <div class="products-grid">
+        {% for product in products %}
+            <div class="product-card">
+                <div class="product-image">
+                    {% with main_image=product.images.first %}
+                        {% if main_image %}
+                            <img src="{{ main_image.image.url }}" alt="{{ product.name }}" loading="lazy">
+                        {% else %}
+                            <div class="no-image">📦</div>
+                        {% endif %}
+                    {% endwith %}
+
+                    {% if not product.is_available %}
+                        <span class="out-of-stock-badge">Нет в наличии</span>
+                    {% endif %}
+                </div>
+
+                <div class="product-info">
+                    <h3 class="product-title">
+                        <a href="{{ product.get_absolute_url }}">{{ product.name }}</a>
+                    </h3>
+
+                    <p class="product-description">
+                        {{ product.description|truncatewords:15|default:"" }}
+                    </p>
+
+                    <div class="product-meta">
+                        <span class="product-price">
+                            {{ product.price }} <span class="currency">руб.</span>
+                        </span>
+                        <span class="product-unit">
+                            / {{ product.get_unit_display }}
+                        </span>
+                    </div>
+
+                    {% if product.is_available %}
+                    {% if user.is_authenticated %}
+                        <button class="add-to-cart-btn" onclick="quickAddToCart({{ product.id }}, event)">
+                            В корзину
+                        </button>
+                    {% else %}
+                        <button class="add-to-cart-btn" onclick="window.location.href='{% url 'account_login' %}?next={{ request.path }}'">
+                            Войти для заказа
+                        </button>
+                    {% endif %}
+                {% else %}
+                    <button class="add-to-cart-btn disabled" disabled>
+                        Нет в наличии
+                    </button>
+                {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+{% if not subcategories and not products %}
+    <div style="text-align: center; padding: 60px 20px;">
+        <div style="font-size: 5rem; margin-bottom: 20px;">📭</div>
+        <h2 style="font-size: 2.4rem; color: #999; margin-bottom: 10px;">Пока ничего нет</h2>
+        <p style="font-size: 1.6rem; color: #bbb;">В этой категории ещё нет товаров или подкатегорий.</p>
+        <a href="{% url 'products:index' %}" style="display: inline-block; margin-top: 20px; padding: 12px 30px;
+               background: #3b99e0; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600;">
+            ← Вернуться в каталог
+        </a>
+    </div>
+{% endif %}
+
+<script>
+function quickAddToCart(productId, event) {
+    fetch(`/cart/add/${productId}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: new URLSearchParams({quantity: 1})
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const cartCount = document.getElementById('cart-count');
+            if (cartCount) {
+                cartCount.textContent = data.total_items;
+            }
+
+            // Используем event, который передали в функцию
+            const btn = event.target;
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = 'Добавлено!';
+            btn.style.background = '#4CAF50';
+            setTimeout(() => {
+                btn.innerHTML = originalHTML;
+                btn.style.background = '';
+            }, 1500);
+        }
+    });
+}
+</script>
+{% endblock %}

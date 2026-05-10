@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+    <a href="{% url 'products:index' %}">Главная</a>
+    » <a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a>
+    » {{ product.name }}
+</div>
+
+<div class="product-detail" style="display: flex; gap: 40px; flex-wrap: wrap; margin-top: 30px;">
+    <!-- Изображение -->
+    <div class="product-detail-image" style="flex: 0 0 450px; max-width: 100%;">
+        {% with main_image=product.images.first %}
+            {% if main_image %}
+                <img src="{{ main_image.image.url }}" alt="{{ product.name }}"
+                     style="width: 100%; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
+            {% else %}
+                <div style="width: 100%; height: 400px; background: linear-gradient(135deg, #2c3e50 0%, #1a1a2e 100%);
+                            border-radius: 12px; display: flex; align-items: center; justify-content: center;
+                            font-size: 8rem; color: #c0ca33;"></div>
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Информация -->
+    <div class="product-detail-info" style="flex: 1; min-width: 300px;">
+        <span style="display: inline-block; background: #3b99e0; color: #fff; padding: 4px 12px;
+                     border-radius: 20px; font-size: 1.2rem; margin-bottom: 15px;">
+            {{ product.category.name }}
+        </span>
+
+        <h1 style="font-size: 3rem; font-weight: 700; color: #2c3e50; margin: 0 0 10px;">
+            {{ product.name }}
+        </h1>
+
+        <p style="color: #888; font-size: 1.4rem; margin-bottom: 20px;">
+            Артикул: <strong>{{ product.article }}</strong>
+        </p>
+
+        <div style="background: #f7fbff; padding: 25px; border-radius: 12px; margin-bottom: 20px;">
+            <div style="display: flex; align-items: baseline; gap: 10px; margin-bottom: 15px;">
+                <span style="font-size: 3.6rem; font-weight: 700; color: #2c3e50;">
+                    {{ product.price }}
+                </span>
+                <span style="font-size: 1.6rem; color: #888;">руб.</span>
+                <span style="font-size: 1.4rem; color: #3b99e0; background: #e8f4fd;
+                             padding: 4px 12px; border-radius: 15px;">
+                    / {{ product.get_unit_display }}
+                </span>
+            </div>
+
+            <div style="display: flex; gap: 20px; font-size: 1.4rem; color: #666;">
+                <span>В наличии: <strong>{{ product.stock|floatformat:2 }} {{ product.get_unit_display }}</strong></span>
+            </div>
+        </div>
+
+        {% if product.description %}
+            <div style="margin-bottom: 25px;">
+                <h3 style="font-size: 1.8rem; color: #2c3e50; margin-bottom: 10px;">Описание</h3>
+                <p style="font-size: 1.5rem; color: #666; line-height: 1.7;">{{ product.description|linebreaks }}</p>
+            </div>
+        {% endif %}
+
+        {% if product.is_available %}
+            <div style="background: #fff; padding: 20px; border-radius: 12px; border: 2px solid #e8e8e8;">
+                <label style="display: block; font-size: 1.4rem; font-weight: 600; color: #555; margin-bottom: 10px;">
+                    Количество ({{ product.get_unit_display }}):
+                </label>
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    <input type="number"
+                           id="quantity"
+                           value="1"
+                           min="0.01"
+                           step="0.01"
+                           max="{{ product.stock }}"
+                           style="padding: 12px; font-size: 1.6rem; border: 2px solid #e8e8e8;
+                                  border-radius: 8px; width: 120px; text-align: center;">
+                    <button onclick="addToCart()"
+                            style="flex: 1; padding: 14px; background: linear-gradient(135deg, #c0ca33 0%, #a8b02e 100%);
+                                   color: #1a1a2e; border: none; border-radius: 8px; font-size: 1.6rem;
+                                   font-weight: 700; cursor: pointer; transition: all 0.3s ease;"
+                            onmouseover="this.style.boxShadow='0 6px 20px rgba(192,202,51,0.3)'"
+                            onmouseout="this.style.boxShadow='none'">
+                        🛒 Добавить в корзину
+                    </button>
+                </div>
+                <p id="cart-message" style="margin-top: 10px; font-size: 1.4rem; display: none;"></p>
+            </div>
+        {% else %}
+            <div style="background: #fff3f3; padding: 20px; border-radius: 12px; text-align: center;">
+                <span style="font-size: 1.6rem; color: #d32f2f;">❌ Товар временно отсутствует</span>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function addToCart() {
+    const quantity = document.getElementById('quantity').value;
+    const message = document.getElementById('cart-message');
+    const btn = event.target;
+
+    fetch(`/cart/add/{{ product.id }}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: new URLSearchParams({quantity: quantity})
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            message.textContent = `Товар добавлен в корзину! Всего: ${data.total_items}`;
+            message.style.display = 'block';
+            message.style.color = '#4CAF50';
+
+            const cartCount = document.getElementById('cart-count');
+            if (cartCount) {
+                cartCount.textContent = data.total_items;
+            }
+        }
+    })
+    .catch(error => {
+        message.textContent = 'Ошибка при добавлении';
+        message.style.display = 'block';
+        message.style.color = 'red';
+    });
+}
+</script>
+{% endblock %}

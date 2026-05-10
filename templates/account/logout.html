@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Выход{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-header">
+            <h1>👋 Выход</h1>
+            <p>Вы уверены, что хотите выйти?</p>
+        </div>
+
+        <div class="auth-body" style="text-align: center;">
+            <form method="post" action="{% url 'account_logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-submit">Выйти</button>
+            </form>
+
+            <div class="auth-links">
+                <a href="{% url 'products:index' %}">← Вернуться на главную</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

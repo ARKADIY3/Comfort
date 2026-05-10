@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Профиль — {{ user.get_full_name|default:user.username }}{% endblock %}
+
+{% block content %}
+<section class="profile-page">
+    <div class="profile-card">
+        <!-- Шапка профиля -->
+        <div class="profile-header">
+            <div class="profile-avatar">
+                {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+            </div>
+            <h2>{{ user.get_full_name|default:user.username }}</h2>
+            <p class="profile-email">{{ user.email }}</p>
+        </div>
+
+        <!-- Тело профиля -->
+        <div class="profile-body">
+            <h3>Личные данные</h3>
+
+            {% if messages %}
+                <div class="profile-messages">
+                    {% for message in messages %}
+                        <div class="message {{ message.tags }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" class="profile-form" id="profileForm">
+                {% csrf_token %}
+
+                <div class="row" style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <div class="form-group" style="flex: 1; min-width: 200px;">
+                        <label for="id_first_name">Имя</label>
+                        <input type="text" name="first_name" id="id_first_name"
+                               value="{{ form.first_name.value|default:'' }}"
+                               placeholder="Ваше имя">
+                    </div>
+
+                    <div class="form-group" style="flex: 1; min-width: 200px;">
+                        <label for="id_last_name">Фамилия</label>
+                        <input type="text" name="last_name" id="id_last_name"
+                               value="{{ form.last_name.value|default:'' }}"
+                               placeholder="Ваша фамилия">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_username">Логин</label>
+                    <input type="text" name="username" id="id_username"
+                           value="{{ form.username.value|default:'' }}"
+                           placeholder="Ваш логин" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_email">Email</label>
+                    <input type="email" name="email" id="id_email"
+                           value="{{ form.email.value|default:'' }}"
+                           placeholder="your@email.com" required>
+                </div>
+
+                <!-- Поле телефона с маской -->
+                <div class="form-group">
+                    <label for="id_phone">Телефон</label>
+                    <input type="tel"
+                           name="phone"
+                           id="id_phone"
+                           value="{{ form.phone.value|default:'' }}"
+                           placeholder="8(XXX)XXX-XX-XX"
+                           maxlength="15"
+                           autocomplete="tel">
+                    <small style="color: #888; font-size: 1.2rem;">Формат: 8(XXX)XXX-XX-XX</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_address">Адрес доставки</label>
+                    <textarea name="address" id="id_address"
+                              placeholder="Город, улица, дом, квартира">{{ form.address.value|default:'' }}</textarea>
+                </div>
+
+                <button type="submit" class="save-btn">Сохранить изменения</button>
+            </form>
+
+            <!-- Статистика -->
+            <div class="profile-stats">
+                <div class="stat-item">
+                    <span class="stat-value">{{ user.date_joined|date:"d.m.Y" }}</span>
+                    <span class="stat-label">Дата регистрации</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">{{ cart_items_count|default:"0" }}</span>
+                    <span class="stat-label">Товаров в корзине</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">{{ orders_count|default:"0" }}</span>
+                    <span class="stat-label">Заказов</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Скрипт маски телефона -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const phoneInput = document.getElementById('id_phone');
+
+    // Если поле пустое — ставим начальное значение
+    if (!phoneInput.value) {
+        phoneInput.value = '8(';
+    }
+
+    phoneInput.addEventListener('input', function(e) {
+        // Убираем всё, кроме цифр
+        let value = this.value.replace(/\D/g, '');
+
+        // Максимум 11 цифр (8 + 10 цифр номера)
+        if (value.length > 11) {
+            value = value.substring(0, 11);
+        }
+
+        // Если пользователь стёр всё — возвращаем пустую строку
+        if (value.length === 0) {
+            this.value = '';
+            return;
+        }
+
+        // Строим маску
+        let formatted = '8';
+
+        if (value.length > 1) {
+            formatted += '(' + value.substring(1, Math.min(4, value.length));
+        }
+        if (value.length >= 4) {
+            formatted += ')';
+        }
+        if (value.length > 4) {
+            formatted += value.substring(4, Math.min(7, value.length));
+        }
+        if (value.length >= 7) {
+            formatted += '-';
+        }
+        if (value.length > 7) {
+            formatted += value.substring(7, Math.min(9, value.length));
+        }
+        if (value.length >= 9) {
+            formatted += '-';
+        }
+        if (value.length > 9) {
+            formatted += value.substring(9, 11);
+        }
+
+        this.value = formatted;
+    });
+
+    // При фокусе — если поле пустое, начинаем с "8("
+    phoneInput.addEventListener('focus', function() {
+        if (!this.value) {
+            this.value = '8(';
+        }
+    });
+
+    // При клике — ставим курсор в конец
+    phoneInput.addEventListener('click', function() {
+        this.setSelectionRange(this.value.length, this.value.length);
+    });
+
+    // Перед отправкой формы — можно оставить только цифры (опционально)
+    document.getElementById('profileForm').addEventListener('submit', function() {
+        // Если хотите сохранять в БД только цифры — раскомментируйте:
+        // phoneInput.value = phoneInput.value.replace(/\D/g, '');
+    });
+});
+</script>
+{% endblock %}
