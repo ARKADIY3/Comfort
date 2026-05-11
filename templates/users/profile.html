@@ -62,7 +62,6 @@
                            placeholder="your@email.com" required>
                 </div>
 
-                <!-- Поле телефона с маской -->
                 <div class="form-group">
                     <label for="id_phone">Телефон</label>
                     <input type="tel"
@@ -84,6 +83,40 @@
                 <button type="submit" class="save-btn">Сохранить изменения</button>
             </form>
 
+            <!-- Смена пароля -->
+<div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e8e8e8;">
+    <h3 style="font-size: 1.8rem; font-weight: 600; color: #2c3e50; margin-bottom: 15px;">
+        Сменить пароль
+    </h3>
+
+    <form method="post" class="profile-form">
+        {% csrf_token %}
+        <input type="hidden" name="change_password" value="1">
+
+        <div class="form-group">
+            <label for="id_oldpassword">Текущий пароль</label>
+            <input type="password" name="oldpassword" id="id_oldpassword"
+                   placeholder="Введите текущий пароль" required>
+        </div>
+
+        <div class="form-group">
+            <label for="id_password1">Новый пароль</label>
+            <input type="password" name="password1" id="id_password1"
+                   placeholder="Придумайте новый пароль" required>
+        </div>
+
+        <div class="form-group">
+            <label for="id_password2">Подтвердите пароль</label>
+            <input type="password" name="password2" id="id_password2"
+                   placeholder="Повторите новый пароль" required>
+        </div>
+
+        <button type="submit" style="background: #3b99e0; color: #fff; border: none;">
+            Сменить пароль
+        </button>
+    </form>
+</div>
+
             <!-- Статистика -->
             <div class="profile-stats">
                 <div class="stat-item">
@@ -101,6 +134,45 @@
             </div>
         </div>
     </div>
+
+    <!-- История заказов -->
+    {% if recent_orders %}
+        <div style="margin-top: 30px;">
+            <h3 style="font-size: 1.8rem; font-weight: 600; color: #2c3e50; margin-bottom: 15px;
+                       padding-bottom: 10px; border-bottom: 2px solid #c0ca33; display: inline-block;">
+                Последние заказы
+            </h3>
+
+            {% for order in recent_orders %}
+                <div style="background: #f7fbff; border: 1px solid #e8f0fa; border-radius: 8px;
+                            padding: 15px 20px; margin-bottom: 10px; display: flex; justify-content: space-between;
+                            align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <strong style="font-size: 1.5rem; color: #2c3e50;">Заказ №{{ order.id }}</strong>
+                        <span style="margin-left: 15px; font-size: 1.2rem; color: #888;">
+                            {{ order.created_at|date:"d.m.Y H:i" }}
+                        </span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <span style="padding: 3px 10px; border-radius: 15px; font-size: 1.2rem; font-weight: 600;
+                                     {% if order.status == 'new' %}background: #e3f2fd; color: #1976d2;
+                                     {% elif order.status == 'processing' %}background: #fff3e0; color: #f57c00;
+                                     {% elif order.status == 'shipped' %}background: #e8f5e9; color: #388e3c;
+                                     {% elif order.status == 'delivered' %}background: #e8f5e9; color: #2e7d32;
+                                     {% elif order.status == 'cancelled' %}background: #ffebee; color: #c62828;
+                                     {% endif %}">
+                            {{ order.get_status_display }}
+                        </span>
+                        <strong style="font-size: 1.6rem; color: #2c3e50;">{{ order.total }} руб.</strong>
+                        <a href="{% url 'orders:order_detail' order.id %}"
+                           style="color: #3b99e0; text-decoration: none; font-size: 1.3rem;">
+                            Подробнее
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
 </section>
 
 <!-- Скрипт маски телефона -->
@@ -108,27 +180,22 @@
 document.addEventListener('DOMContentLoaded', function() {
     const phoneInput = document.getElementById('id_phone');
 
-    // Если поле пустое — ставим начальное значение
     if (!phoneInput.value) {
         phoneInput.value = '8(';
     }
 
     phoneInput.addEventListener('input', function(e) {
-        // Убираем всё, кроме цифр
         let value = this.value.replace(/\D/g, '');
 
-        // Максимум 11 цифр (8 + 10 цифр номера)
         if (value.length > 11) {
             value = value.substring(0, 11);
         }
 
-        // Если пользователь стёр всё — возвращаем пустую строку
         if (value.length === 0) {
             this.value = '';
             return;
         }
 
-        // Строим маску
         let formatted = '8';
 
         if (value.length > 1) {
@@ -156,22 +223,14 @@ document.addEventListener('DOMContentLoaded', function() {
         this.value = formatted;
     });
 
-    // При фокусе — если поле пустое, начинаем с "8("
     phoneInput.addEventListener('focus', function() {
         if (!this.value) {
             this.value = '8(';
         }
     });
 
-    // При клике — ставим курсор в конец
     phoneInput.addEventListener('click', function() {
         this.setSelectionRange(this.value.length, this.value.length);
-    });
-
-    // Перед отправкой формы — можно оставить только цифры (опционально)
-    document.getElementById('profileForm').addEventListener('submit', function() {
-        // Если хотите сохранять в БД только цифры — раскомментируйте:
-        // phoneInput.value = phoneInput.value.replace(/\D/g, '');
     });
 });
 </script>

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Заказ №{{ order.id }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 40px auto;">
+    <div class="breadcrumbs">
+        <a href="{% url 'products:index' %}">Главная</a>
+        » <a href="{% url 'users:profile' %}">Профиль</a>
+        » Заказ №{{ order.id }}
+    </div>
+
+    <div class="content" style="background: #fff; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); overflow: hidden;">
+        <!-- Шапка заказа -->
+        <div style="background: linear-gradient(135deg, #2c3e50 0%, #1a1a2e 100%); padding: 25px 30px; color: #fff;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                <div>
+                    <h1 style="font-size: 2.4rem; font-weight: 700; margin: 0 0 5px; color: #fff;">Заказ №{{ order.id }}</h1>
+                    <p style="margin: 0; font-size: 1.3rem; opacity: 0.8;">
+                        {{ order.created_at|date:"d.m.Y в H:i" }}
+                    </p>
+                </div>
+                <span style="padding: 6px 16px; border-radius: 20px; font-size: 1.3rem; font-weight: 600;
+                             {% if order.status == 'new' %}background: #e3f2fd; color: #1976d2;
+                             {% elif order.status == 'processing' %}background: #fff3e0; color: #f57c00;
+                             {% elif order.status == 'shipped' %}background: #e8f5e9; color: #388e3c;
+                             {% elif order.status == 'delivered' %}background: #c8e6c9; color: #2e7d32;
+                             {% elif order.status == 'cancelled' %}background: #ffebee; color: #c62828;
+                             {% endif %}">
+                    {{ order.get_status_display }}
+                </span>
+            </div>
+        </div>
+
+        <!-- Тело заказа -->
+        <div style="padding: 30px;">
+            <!-- Список товаров -->
+            <h3 style="font-size: 1.8rem; font-weight: 600; color: #2c3e50; margin-bottom: 20px;
+                       padding-bottom: 10px; border-bottom: 2px solid #c0ca33; display: inline-block;">
+                Товары в заказе
+            </h3>
+
+            <div class="items" style="margin-bottom: 30px;">
+                {% for item in order.items.all %}
+                    <div style="display: flex; align-items: center; gap: 20px; padding: 15px 0;
+                                border-bottom: 1px solid #f0f0f0; flex-wrap: wrap;">
+                        <!-- Изображение -->
+                        <div style="flex-shrink: 0;">
+                            {% with main_image=item.product.images.first %}
+                                {% if main_image %}
+                                    <img src="{{ main_image.image.url }}" alt="{{ item.product.name }}"
+                                         style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;">
+                                {% else %}
+                                    <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #2c3e50, #1a1a2e);
+                                                border-radius: 8px; display: flex; align-items: center; justify-content: center;
+                                                color: #c0ca33; font-size: 2rem;"></div>
+                                {% endif %}
+                            {% endwith %}
+                        </div>
+
+                        <!-- Информация -->
+                        <div style="flex: 1; min-width: 200px;">
+                            <a href="{{ item.product.get_absolute_url }}"
+                               style="font-size: 1.5rem; font-weight: 600; color: #2c3e50; text-decoration: none;">
+                                {{ item.product.name }}
+                            </a>
+                            <p style="margin: 3px 0 0; font-size: 1.2rem; color: #888;">
+                                Арт. {{ item.product.article }} · {{ item.product.get_unit_display }}
+                            </p>
+                        </div>
+
+                        <!-- Количество -->
+                        <div style="text-align: center; font-size: 1.3rem; color: #666;">
+                            {{ item.quantity }} {{ item.product.get_unit_display }}
+                        </div>
+
+                        <!-- Цена за единицу -->
+                        <div style="text-align: center; font-size: 1.3rem; color: #666;">
+                            {{ item.price }} руб./{{ item.product.get_unit_display }}
+                        </div>
+
+                        <!-- Сумма -->
+                        <div style="text-align: right; font-size: 1.6rem; font-weight: 700; color: #2c3e50;">
+                            {{ item.total|floatformat:2 }} руб.
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Информация о доставке -->
+            <div style="display: flex; gap: 30px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 250px;">
+                    <h3 style="font-size: 1.6rem; font-weight: 600; color: #2c3e50; margin-bottom: 15px;">
+                        Данные получателя
+                    </h3>
+                    <div style="font-size: 1.4rem; color: #666; line-height: 2;">
+                        <div><strong>Имя:</strong> {{ order.first_name }} {{ order.last_name }}</div>
+                        <div><strong>Email:</strong> {{ order.email }}</div>
+                        <div><strong>Телефон:</strong> {{ order.phone }}</div>
+                        <div><strong>Адрес доставки:</strong> {{ order.address }}</div>
+                    </div>
+                </div>
+
+                <!-- Итого -->
+                <div style="flex: 0 0 250px;">
+                    <div style="background: #f7fbff; border-radius: 12px; padding: 25px; border: 1px solid #e8f0fa;">
+                        <h3 style="font-size: 1.6rem; font-weight: 600; color: #2c3e50; margin-bottom: 15px;">Сумма заказа</h3>
+
+                        <div style="display: flex; justify-content: space-between; padding: 8px 0; font-size: 1.3rem; color: #666;">
+                            <span>Товары</span>
+                            <span>{{ order.total }} руб.</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding: 8px 0; font-size: 1.3rem; color: #666;">
+                            <span>Доставка</span>
+                            <span>0 руб.</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding-top: 15px; margin-top: 10px;
+                                    border-top: 2px solid #c0ca33; font-size: 1.6rem; font-weight: 700; color: #2c3e50;">
+                            <span>Итого</span>
+                            <span style="color: #c0ca33;">{{ order.total }} руб.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Кнопка возврата -->
+            <div style="margin-top: 30px; text-align: center;">
+                <a href="{% url 'users:profile' %}"
+                   style="display: inline-block; padding: 12px 30px; background: #3b99e0; color: #fff;
+                          text-decoration: none; border-radius: 8px; font-weight: 600;">
+                    Вернуться в профиль
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
